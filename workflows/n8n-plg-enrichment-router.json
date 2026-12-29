@@ -1,0 +1,111 @@
+{
+  "name": "PLG Signup -> Clay Enrichment -> HubSpot Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "plg-signup",
+        "options": {}
+      },
+      "id": "node-webhook-1",
+      "name": "Segment PLG Signup Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://clay.com",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.body.email }}"
+            },
+            {
+              "name": "domain",
+              "value": "={{ $json.body.company_domain }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-clay-2",
+      "name": "Trigger Clay Waterfall",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.icp_fit_score }}",
+              "operation": "largerEqual",
+              "value2": 7
+            }
+          ]
+        }
+      },
+      "id": "node-if-3",
+      "name": "High-Intent ICP Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "lifecyclestage": "salesqualifiedlead",
+          "leadStatus": "NEW"
+        }
+      },
+      "id": "node-hubspot-4",
+      "name": "Upsert SQL in HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [980, 220]
+    }
+  ],
+  "connections": {
+    "Segment PLG Signup Webhook": {
+      "main": [
+        [
+          {
+            "node": "Trigger Clay Waterfall",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Clay Waterfall": {
+      "main": [
+        [
+          {
+            "node": "High-Intent ICP Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Intent ICP Check": {
+      "main": [
+        [
+          {
+            "node": "Upsert SQL in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
